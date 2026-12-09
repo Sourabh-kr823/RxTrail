@@ -1,4 +1,5 @@
-import redis
+import redis 
+import time
 from fastapi import FastAPI, Response, status
 from sqlalchemy import text
 
@@ -14,20 +15,27 @@ redis_client = redis.Redis.from_url(
 
 
 def check_postgres() -> dict:
+    start = time.perf_counter()
     try:
         with engine.connect() as conn:
             conn.execute(text("SELECT 1"))
-        return {"ok": True}
+        latency_ms = round((time.perf_counter() - start) * 1000, 1)
+        return {"ok": True, "latency_ms": latency_ms}
     except Exception as exc:
-        return {"ok": False, "error": type(exc).__name__}
+        latency_ms = round((time.perf_counter() - start) * 1000, 1)
+        return {"ok": False, "error": type(exc).__name__, "latency_ms": latency_ms}
+
 
 
 def check_redis() -> dict:
+    start = time.perf_counter()
     try:
         redis_client.ping()
-        return {"ok": True}
+        latency_ms = round((time.perf_counter() - start) * 1000, 1)
+        return {"ok": True, "latency_ms": latency_ms}
     except Exception as exc:
-        return {"ok": False, "error": type(exc).__name__}
+        latency_ms = round((time.perf_counter() - start) * 1000, 1)
+        return {"ok": False, "error": type(exc).__name__, "latency_ms": latency_ms}
 
 
 @app.get("/health")
